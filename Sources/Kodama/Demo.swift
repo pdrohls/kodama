@@ -34,16 +34,17 @@ enum Demo {
         Task {
             let reads = library.map { bookmark in Task { await PageReader().read(bookmark.link).icon } }
             for (index, read) in reads.enumerated() { library[index].icon = await read.value }
+            for bookmark in library { print("ICONE \(bookmark.name)|\(bookmark.icon?.absoluteString ?? "-")") }
             shoot(AppModel(), "1-conectar", folder)
             model.loadDemo(library: library, tags: ["Tool", "Image", "Icon", "Pattern", "Inspiration", "Resource", "Color", "Mockup"])
             shoot(model, "2-vazio", folder)
-            model.input = "preciso de um background"
+            model.input = "preciso de referência"
             for link in library { await model.icons.load(link.icon) }
             for _ in 0..<60 where model.results.isEmpty { try? await Task.sleep(for: .milliseconds(250)) }
             try? await Task.sleep(for: .seconds(1))
             shoot(model, "3-busca", folder)
-            await model.previews.load(library[3], retake: true)
-            shoot(PreviewView(bookmark: library[3], previews: model.previews), "9-previa", folder)
+            await model.previews.load(library[0], retake: true)
+            shoot(PreviewView(bookmark: library[0], previews: model.previews), "9-previa", folder)
             model.input = "receita de bolo"
             try? await Task.sleep(for: .seconds(1))
             shoot(model, "4-nada", folder)
@@ -92,12 +93,12 @@ enum Demo {
     }
 
     private static var library = [
-        ("Background Supply", "Fundos gerados por IA", "Image", "background.supply"),
-        ("Shader Gradient", "Gradientes animados em 3D", "Color", "www.shadergradient.co"),
-        ("Texture Labs", "Texturas grátis", "Image", "texturelabs.org"),
-        ("Hero Patterns", "Padrões SVG repetíveis", "Pattern", "heropatterns.com"),
-        ("Paaatterns", "Coleção de padrões", "Pattern", "products.ls.graphics/paaatterns"),
-        ("SVG Patterns", "Gerador de padrões SVG", "Pattern", "nucleoapp.com/svg-patterns"),
+        ("Mobbin", "Telas e fluxos de apps web e mobile", "Reference", "mobbin.com"),
+        ("Dark Design", "Galeria de sites com tema escuro", "Inspiration", "www.dark.design"),
+        ("Footer Design", "Galeria de footers de sites", "Inspiration", "www.footer.design"),
+        ("Rebrand Gallery", "Inspiração de identidade visual", "Inspiration", "rebrand.gallery"),
+        ("iOS Icon Gallery", "Referência de ícones de apps iOS", "Reference", "www.iosicongallery.com"),
+        ("Admire the Web", "Galeria de sites bem desenhados", "Inspiration", "www.admiretheweb.com"),
         ("Phosphor Icons", "Ícones arredondados, grátis", "Icon", "phosphoricons.com"),
     ].enumerated().map { index, item in
         Bookmark(id: "\(index)", name: item.0, description: item.1, tags: [item.2],

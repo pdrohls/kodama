@@ -144,8 +144,8 @@ private final class PageShot: NSObject, WKNavigationDelegate {
         }
         timeout.cancel()
         guard loaded else { return nil }
-        // Tempo para fontes, imagens e animações de entrada.
-        try? await Task.sleep(for: .seconds(2))
+        // Tempo para fontes, imagens, telas de carregamento e animações de entrada.
+        try? await Task.sleep(for: .seconds(3))
         let snapshot = WKSnapshotConfiguration()
         snapshot.rect = visible
         snapshot.snapshotWidth = 720
