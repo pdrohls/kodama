@@ -7,6 +7,7 @@ import ServiceManagement
 final class AppModel {
     enum Connection: Equatable { case none, connecting, ready, failed(String) }
     enum Batch: Equatable { case idle, running(done: Int, total: Int), finished(updated: Int, missing: Int), failed(String) }
+    enum Removal: Equatable { case idle, removed(Bookmark), failed(String) }
     enum Saving: Equatable { case idle, saving, saved(Bookmark), failed(String) }
 
     // Campo principal: link salva, texto procura.
@@ -25,6 +26,7 @@ final class AppModel {
     private(set) var results: [Bookmark] = []
     private(set) var hasSearched = false
     private(set) var isThinking = false
+    private(set) var removal = Removal.idle
 
     // Ajustes
     var showsSettings = false
@@ -50,6 +52,9 @@ final class AppModel {
     private var refreshTask: Task<Void, Never>?
     private var refreshedAt = Date.distantPast
     private var triedOllama = false
+    private var removalTask: Task<Bool, Never>?
+    /// Excluídos nesta sessão: uma leitura do Notion que já estava em andamento não pode trazê-los de volta.
+    private var removedIDs: Set<String> = []
 
     var isConnected: Bool { token != nil }
     var visibleTags: [String] { (suggestion?.tags ?? []).filter { !removedTags.contains($0) } }
@@ -80,6 +85,7 @@ final class AppModel {
         findModel()
         opensAtLogin = SMAppService.mainApp.status == .enabled
         if case .saved = saving { clear() }
+        removal = .idle
         if Date.now.timeIntervalSince(refreshedAt) > 300 { refresh() }
     }
 
@@ -110,6 +116,7 @@ final class AppModel {
     private func inputChanged() {
         searchTask?.cancel()
         isThinking = false
+        removal = .idle
         let newLink = Link.parse(input)
         if newLink == nil || newLink != link {
             suggestionTask?.cancel()
@@ -224,7 +231,7 @@ final class AppModel {
             guard !Task.isCancelled else { return }
             let quick = await assistant.quickSearch(query, in: library)
             guard !Task.isCancelled else { return }
-            results = quick
+            results = quick.filter { !removedIDs.contains($0.id) }
             hasSearched = true
             previews.prefetch(Array(quick.prefix(4)))
             guard localModel != nil else { return }
@@ -234,7 +241,7 @@ final class AppModel {
             let smart = await assistant.smartSearch(query, in: library)
             guard !Task.isCancelled else { return }
             isThinking = false
-            if let smart, !smart.isEmpty { results = smart }
+            if let smart, !smart.isEmpty { results = smart.filter { !removedIDs.contains($0.id) } }
         }
     }
 
@@ -242,6 +249,58 @@ final class AppModel {
 
     func openAll() {
         for bookmark in results.prefix(Self.openLimit) { open(bookmark) }
+    }
+
+    // MARK: Excluir
+
+    /// Some da lista na hora e vai para a lixeira do Notion. Se o Notion recusar, o link volta.
+    func remove(_ bookmark: Bookmark) {
+        guard let token, let index = library.firstIndex(where: { $0.id == bookmark.id }) else { return }
+        let place = results.firstIndex { $0.id == bookmark.id }
+        hovered = nil
+        removedIDs.insert(bookmark.id)
+        library.remove(at: index)
+        results.removeAll { $0.id == bookmark.id }
+        removal = .removed(bookmark)
+        saveCache()
+        removalTask = Task {
+            do {
+                try await NotionClient(token: token).setTrashed(true, bookmark)
+                return true
+            } catch {
+                putBack(bookmark, library: index, results: place)
+                removal = .failed("Não excluí “\(bookmark.name)”. \(error.localizedDescription)")
+                return false
+            }
+        }
+    }
+
+    func undoRemoval() {
+        guard case .removed(let bookmark) = removal, let token, let task = removalTask else { return }
+        removal = .idle
+        Task {
+            // Espera a exclusão terminar, para os dois pedidos não chegarem trocados.
+            guard await task.value else { return }
+            do {
+                try await NotionClient(token: token).setTrashed(false, bookmark)
+                putBack(bookmark, library: 0, results: 0)
+            } catch {
+                removal = .failed("Não consegui desfazer. “\(bookmark.name)” está na lixeira do Notion.")
+            }
+        }
+    }
+
+    private func putBack(_ bookmark: Bookmark, library index: Int, results place: Int?) {
+        removedIDs.remove(bookmark.id)
+        if !library.contains(where: { $0.id == bookmark.id }) { library.insert(bookmark, at: min(index, library.count)) }
+        if let place, hasSearched, !results.contains(where: { $0.id == bookmark.id }) {
+            results.insert(bookmark, at: min(place, results.count))
+        }
+        saveCache()
+    }
+
+    private func saveCache() {
+        if let source { LibraryCache.save(source: source, bookmarks: library) }
     }
 
     // MARK: Conexão
@@ -292,7 +351,7 @@ final class AppModel {
             do {
                 let client = NotionClient(token: token)
                 let source = try await client.source(id: self.source?.id)
-                let bookmarks = try await client.bookmarks(in: source)
+                let bookmarks = try await client.bookmarks(in: source).filter { !removedIDs.contains($0.id) }
                 guard self.token == token else { return }
                 self.source = source
                 // Preserva o que foi salvo enquanto a lista era baixada.
@@ -402,6 +461,10 @@ final class AppModel {
         connection = .ready
         refreshedAt = .distantFuture
         localModel = .ollama("gemma")
+    }
+    func showDemoRemoved(_ bookmark: Bookmark) {
+        results.removeAll { $0.id == bookmark.id }
+        removal = .removed(bookmark)
     }
     func showDemoSaved(_ bookmark: Bookmark) { saving = .saved(bookmark) }
     #endif

@@ -12,6 +12,7 @@ App da barra de menus do Mac que salva links no seu Notion e encontra os que voc
 - **Usa a sua anotação:** escreva algo como "ilustrações em domínio público" e a IA junta isso com o que descobriu no site.
 - **Procura:** descreva o que precisa, como "preciso de um background", e ele lista os links. ⌘↩ abre até 5 de uma vez.
 - **Mostra o site:** pare o mouse em um resultado para ver um print da página. O print fica guardado como capa no Notion.
+- **Exclui:** clique com o botão direito em um resultado. O link vai para a lixeira do Notion, e dá para desfazer.
 
 <img src="docs/salvar.png" alt="Tela de salvar, com título, descrição e tags preenchidos" width="420">
 

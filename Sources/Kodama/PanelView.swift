@@ -53,6 +53,7 @@ struct PanelView: View {
                     Divider().padding(.horizontal, 20)
                     ResultsView(model: model, onClose: onClose)
                 }
+                RemovalNotice(model: model)
             }
         }
     }
@@ -174,6 +175,28 @@ private struct SavedView: View {
     }
 }
 
+private struct RemovalNotice: View {
+    var model: AppModel
+
+    var body: some View {
+        switch model.removal {
+        case .idle: EmptyView()
+        case .removed(let bookmark):
+            Divider().padding(.horizontal, 20)
+            HStack(spacing: 12) {
+                Notice("“\(bookmark.name)” foi para a lixeira do Notion.", symbol: "trash")
+                Spacer(minLength: 0)
+                Button("Desfazer") { model.undoRemoval() }
+                    .buttonStyle(.plain).font(.small).foregroundStyle(Color.kodamaBlue)
+            }
+            .padding(.horizontal, 20).padding(.vertical, 16)
+        case .failed(let message):
+            Divider().padding(.horizontal, 20)
+            Notice(message).frame(maxWidth: .infinity, alignment: .leading).padding(.horizontal, 20).padding(.vertical, 16)
+        }
+    }
+}
+
 private struct ResultsView: View {
     var model: AppModel
     var onClose: () -> Void
@@ -238,6 +261,8 @@ private struct ResultRow: View {
         .contextMenu {
             Button("Tirar print de novo") { model.retakePreview(bookmark) }
             if let url = bookmark.notionURL { Button("Abrir no Notion") { NSWorkspace.shared.open(url) } }
+            Divider()
+            Button("Excluir", systemImage: "trash", role: .destructive) { model.remove(bookmark) }
         }
         .onHover { inside in
             hovering = inside

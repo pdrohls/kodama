@@ -45,6 +45,8 @@ enum Demo {
             shoot(model, "3-busca", folder)
             await model.previews.load(library[0], retake: true)
             shoot(PreviewView(bookmark: library[0], previews: model.previews), "9-previa", folder)
+            model.showDemoRemoved(library[1])
+            shoot(model, "10-excluido", folder)
             model.input = "receita de bolo"
             try? await Task.sleep(for: .seconds(1))
             shoot(model, "4-nada", folder)

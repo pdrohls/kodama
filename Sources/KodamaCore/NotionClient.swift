@@ -99,6 +99,12 @@ public struct NotionClient: Sendable {
         _ = try await call("PATCH", "pages/\(bookmark.id)", ["icon": ["type": "external", "external": ["url": icon.absoluteString]]])
     }
 
+    /// Manda a página para a lixeira do Notion, ou traz de volta. Nada é apagado de vez por aqui.
+    public func setTrashed(_ trashed: Bool, _ bookmark: Bookmark) async throws {
+        let page = try await call("PATCH", "pages/\(bookmark.id)", ["in_trash": trashed])
+        guard page["in_trash"] as? Bool == trashed else { throw NotionError.other("a página não mudou de lugar") }
+    }
+
     /// Lê a página de novo para obter um endereço de capa que ainda não expirou.
     public func currentCover(of bookmark: Bookmark) async throws -> URL? {
         Self.fileURL(try await call("GET", "pages/\(bookmark.id)")["cover"])

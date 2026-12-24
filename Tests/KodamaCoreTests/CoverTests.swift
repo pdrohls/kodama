@@ -22,7 +22,7 @@ final class FakeNotion: URLProtocol, @unchecked Sendable {
             $0.append((request.httpMethod!, path, request.value(forHTTPHeaderField: "Content-Type") ?? "", body))
         }
         let json = path.contains("pages/")
-            ? #"{"cover":{"type":"file","file":{"url":"https://files.notion.test/a/previa.jpg?assinatura=1"}}}"#
+            ? #"{"in_trash":\#(String(decoding: body, as: UTF8.self).contains("true")),"cover":{"type":"file","file":{"url":"https://files.notion.test/a/previa.jpg?assinatura=1"}}}"#
             : #"{"id":"envio-1","status":"uploaded"}"#
         client?.urlProtocol(self, didReceive: HTTPURLResponse(url: request.url!, statusCode: 200, httpVersion: nil, headerFields: nil)!, cacheStoragePolicy: .notAllowed)
         client?.urlProtocol(self, didLoad: Data(json.utf8))
@@ -37,7 +37,7 @@ final class FakeNotion: URLProtocol, @unchecked Sendable {
     var bookmark = Bookmark(id: "p1", name: "A", description: "", tags: [], link: URL(string: "https://a.com")!)
     let cover = try await client.setCover(Data("JPEG".utf8), of: bookmark)
 
-    let requests = FakeNotion.requests.withLock { $0 }
+    let requests = FakeNotion.requests.withLock { $0 }.filter { !$0.path.hasSuffix("p2") }
     #expect(requests.map { "\($0.method) \($0.path)" }
         == ["POST /v1/file_uploads", "POST /v1/file_uploads/envio-1/send", "PATCH /v1/pages/p1"])
     #expect(requests[1].type.hasPrefix("multipart/form-data; boundary="))
@@ -48,4 +48,16 @@ final class FakeNotion: URLProtocol, @unchecked Sendable {
     // A assinatura do endereço muda a cada leitura; a chave da imagem não.
     bookmark.cover = cover
     #expect(bookmark.coverKey == "files.notion.test/a/previa.jpg")
+}
+
+@Test func `excluir manda para a lixeira e desfazer traz de volta`() async throws {
+    let configuration = URLSessionConfiguration.ephemeral
+    configuration.protocolClasses = [FakeNotion.self]
+    let client = NotionClient(token: "t", session: URLSession(configuration: configuration))
+    let bookmark = Bookmark(id: "p2", name: "A", description: "", tags: [], link: URL(string: "https://a.com")!)
+    try await client.setTrashed(true, bookmark)
+    try await client.setTrashed(false, bookmark)
+    let requests = FakeNotion.requests.withLock { $0 }.filter { $0.path.hasSuffix("p2") }
+    #expect(requests.map(\.method) == ["PATCH", "PATCH"])
+    #expect(requests.map { String(decoding: $0.body, as: UTF8.self) } == [#"{"in_trash":true}"#, #"{"in_trash":false}"#])
 }
