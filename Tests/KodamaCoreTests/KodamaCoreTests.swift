@@ -143,3 +143,10 @@ func `nome curto`(address: String, title: String, site: String, expected: String
     #expect(!Assistant.covers("Coleção de ilustrações SVG em código aberto.", note))
     #expect(Assistant.covers("Qualquer texto.", ""))
 }
+
+@Test func `o modelo ordena mas nao tira links da busca rapida`() {
+    let all = ["a", "b", "c", "d"].map { Bookmark(id: $0, name: $0, description: "", tags: [], link: URL(string: "https://\($0).com")!) }
+    let merged = Assistant.merge(quick: [all[0], all[1], all[2]], chosen: [all[3], all[2]])
+    #expect(merged.map(\.id) == ["c", "a", "b", "d"])
+    #expect(Assistant.merge(quick: all, chosen: []) == all)
+}

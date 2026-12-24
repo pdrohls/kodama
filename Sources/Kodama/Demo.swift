@@ -38,10 +38,11 @@ enum Demo {
             shoot(AppModel(), "1-conectar", folder)
             model.loadDemo(library: library, tags: ["Tool", "Image", "Icon", "Pattern", "Inspiration", "Resource", "Color", "Mockup"])
             shoot(model, "2-vazio", folder)
-            model.input = "preciso de referência"
+            model.input = "site de referência"
             for link in library { await model.icons.load(link.icon) }
             for _ in 0..<60 where model.results.isEmpty { try? await Task.sleep(for: .milliseconds(250)) }
             try? await Task.sleep(for: .seconds(1))
+            for _ in 0..<120 where model.isThinking { try? await Task.sleep(for: .milliseconds(250)) }
             shoot(model, "3-busca", folder)
             await model.previews.load(library[0], retake: true)
             shoot(PreviewView(bookmark: library[0], previews: model.previews), "9-previa", folder)

@@ -128,7 +128,7 @@ public struct Assistant: Sendable {
         await search.run(query, in: library)
     }
 
-    /// O modelo lê os candidatos e fica só com os que servem. nil = sem modelo, vale a busca rápida.
+    /// O modelo ordena o que a busca rápida achou e acrescenta o que ela não viu. nil = sem modelo, vale a busca rápida.
     public func smartSearch(_ query: String, in library: [Bookmark]) async -> [Bookmark]? {
         guard let model = await LocalModel.find() else { return nil }
         let candidates = await search.candidates(query, in: library, limit: 30)
@@ -142,6 +142,15 @@ public struct Assistant: Sendable {
             """, fields: [.init(
                 name: "links", description: "Números dos links úteis, do mais para o menos útil",
                 kind: .choices(candidates.indices.map { String($0 + 1) }, min: 0, max: 15))], temperature: 0)
-        return answer?["links"]?.compactMap { Int($0) }.map { candidates[$0 - 1] }
+        guard let chosen = answer?["links"]?.compactMap({ Int($0) }).map({ candidates[$0 - 1] }) else { return nil }
+        return Self.merge(quick: await search.run(query, in: library), chosen: chosen)
+    }
+
+    /// Primeiro o que os dois acharam, depois o resto da busca rápida, e no fim o que só o modelo achou.
+    /// O modelo nunca tira um link: ele às vezes descarta resultados bons.
+    static func merge(quick: [Bookmark], chosen: [Bookmark]) -> [Bookmark] {
+        let quickIDs = Set(quick.map(\.id)), chosenIDs = Set(chosen.map(\.id))
+        return chosen.filter { quickIDs.contains($0.id) } + quick.filter { !chosenIDs.contains($0.id) }
+            + chosen.filter { !quickIDs.contains($0.id) }
     }
 }

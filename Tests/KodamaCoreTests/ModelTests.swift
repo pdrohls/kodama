@@ -33,4 +33,12 @@ struct IA {
         print("IA \(Date.now.timeIntervalSince(start))s busca \(found.map(\.name))")
         #expect(found.contains { $0.name == "Background Supply" })
     }
+
+    @Test(arguments: ["preciso de referência", "site de referência"])
+    func `busca com o modelo mantem o que a busca rapida achou`(_ query: String) async throws {
+        let quick = await Assistant().quickSearch(query, in: library)
+        let found = try #require(await Assistant().smartSearch(query, in: library))
+        print("IA \(query): \(found.map(\.name))")
+        #expect(Set(quick.map(\.id)).isSubset(of: found.map(\.id)))
+    }
 }

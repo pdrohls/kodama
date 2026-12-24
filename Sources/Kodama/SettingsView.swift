@@ -8,8 +8,8 @@ struct ConnectView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             VStack(alignment: .leading, spacing: 4) {
-                Text("Conecte seu Notion").font(.field.weight(.semibold))
-                Text("Você só faz isso uma vez.").font(.row).foregroundStyle(.secondary)
+                Text("Conecte seu Notion").type(.field, .semibold)
+                Text("Você só faz isso uma vez.").type(.row).foregroundStyle(.secondary)
             }
             VStack(alignment: .leading, spacing: 12) {
                 step(1, "Crie uma conexão interna chamada Kodama.")
@@ -17,14 +17,14 @@ struct ConnectView: View {
                 step(3, "Copie a chave secreta e cole aqui.")
             }
             SecureField("Chave", text: $model.tokenDraft, prompt: Text("ntn_…"))
-                .textFieldStyle(.plain).font(.row)
+                .textFieldStyle(.plain).type(.row)
                 .padding(.horizontal, 12).frame(height: 36)
                 .background(.primary.opacity(0.08), in: .rect(cornerRadius: 11))
                 .onSubmit { model.connect() }
             if case .failed(let message) = model.connection { Notice(message) }
             HStack {
                 Link("Abrir conexões do Notion", destination: URL(string: "https://www.notion.so/profile/integrations")!)
-                    .font(.row)
+                    .type(.row)
                 Spacer()
                 PillButton(title: model.connection == .connecting ? "Conectando…" : "Conectar") { model.connect() }
                     .disabled(model.tokenDraft.isEmpty || model.connection == .connecting)
@@ -35,8 +35,8 @@ struct ConnectView: View {
 
     private func step(_ number: Int, _ text: String) -> some View {
         HStack(alignment: .firstTextBaseline, spacing: 12) {
-            Text("\(number)").font(.row.weight(.semibold)).foregroundStyle(.secondary).frame(width: 12)
-            Text(text).font(.row).fixedSize(horizontal: false, vertical: true)
+            Text("\(number)").type(.row, .semibold).foregroundStyle(.secondary).frame(width: 12)
+            Text(text).type(.row).fixedSize(horizontal: false, vertical: true)
         }
     }
 }
@@ -47,30 +47,30 @@ struct SettingsView: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 20) {
             HStack {
-                Text("Ajustes").font(.field.weight(.semibold))
+                Text("Ajustes").type(.field, .semibold)
                 Spacer()
                 IconButton("xmark.circle.fill", label: "Fechar ajustes") { model.showsSettings = false }
             }
             row("Notion", "\(model.library.count) links na sua base") {
-                Button("Desconectar") { model.disconnect() }.buttonStyle(.plain).font(.row).foregroundStyle(Color.kodamaBlue)
+                Button("Desconectar") { model.disconnect() }.buttonStyle(.plain).type(.row).foregroundStyle(Color.kodamaBlue)
             }
             row("Ícones dos sites", iconText) {
                 if case .running = model.iconUpdate {
                     ProgressView().controlSize(.small)
                 } else if missingIcons > 0 {
-                    Button("Buscar os que faltam") { model.findMissingIcons() }.buttonStyle(.plain).font(.row).foregroundStyle(Color.kodamaBlue)
+                    Button("Buscar os que faltam") { model.findMissingIcons() }.buttonStyle(.plain).type(.row).foregroundStyle(Color.kodamaBlue)
                 }
             }
             row("Prévias dos sites", previewText) {
                 if case .running = model.previewUpdate {
                     ProgressView().controlSize(.small)
                 } else if model.library.contains(where: { $0.cover == nil }) {
-                    Button("Guardar as que faltam") { model.savePreviews() }.buttonStyle(.plain).font(.row).foregroundStyle(Color.kodamaBlue)
+                    Button("Guardar as que faltam") { model.savePreviews() }.buttonStyle(.plain).type(.row).foregroundStyle(Color.kodamaBlue)
                 }
             }
             row("IA local", aiText) {
                 if model.localModel == nil {
-                    SwiftUI.Link("Como ativar", destination: URL(string: "https://github.com/pdrohls/kodama#ia-local")!).font(.row)
+                    SwiftUI.Link("Como ativar", destination: URL(string: "https://github.com/pdrohls/kodama#ia-local")!).type(.row)
                 }
             }
             row("Abrir ao iniciar o Mac", nil) {
@@ -78,7 +78,7 @@ struct SettingsView: View {
                     .labelsHidden().toggleStyle(.switch).controlSize(.small)
             }
             Divider()
-            Button("Encerrar Kodama") { NSApp.terminate(nil) }.buttonStyle(.plain).font(.row).foregroundStyle(.secondary)
+            Button("Encerrar Kodama") { NSApp.terminate(nil) }.buttonStyle(.plain).type(.row).foregroundStyle(.secondary)
         }
         .padding(24)
     }
@@ -116,9 +116,9 @@ struct SettingsView: View {
     private func row(_ title: String, _ detail: String?, @ViewBuilder trailing: () -> some View) -> some View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
-                Text(title).font(.row.weight(.semibold))
+                Text(title).type(.row, .semibold)
                 if let detail {
-                    Text(detail).font(.small).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
+                    Text(detail).type(.small).foregroundStyle(.secondary).fixedSize(horizontal: false, vertical: true)
                 }
             }
             Spacer(minLength: 0)

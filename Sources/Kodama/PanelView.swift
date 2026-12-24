@@ -5,11 +5,31 @@ extension Color {
     static let kodamaBlue = Color(red: 0, green: 113 / 255, blue: 227 / 255)
 }
 
-/// Só três tamanhos de texto em todo o app.
-extension Font {
-    static let field = Font.system(size: 17)
-    static let row = Font.system(size: 14)
-    static let small = Font.system(size: 12)
+/// Só três tamanhos de texto em todo o app, com o espaço entre letras definido no Figma.
+enum TypeStyle {
+    case field, row, small
+
+    var size: CGFloat {
+        switch self {
+        case .field: 17
+        case .row: 14
+        case .small: 12
+        }
+    }
+
+    var tracking: CGFloat {
+        switch self {
+        case .field: -0.1
+        case .row: -0.4
+        case .small: -0.2
+        }
+    }
+}
+
+extension View {
+    func type(_ style: TypeStyle, _ weight: Font.Weight = .regular) -> some View {
+        font(.system(size: style.size, weight: weight)).tracking(style.tracking)
+    }
 }
 
 struct PanelView: View {
@@ -66,13 +86,13 @@ private struct InputBar: View {
     var body: some View {
         HStack(spacing: 12) {
             Image(systemName: model.link == nil ? "magnifyingglass" : "link")
-                .font(.field)
+                .type(.field)
                 .foregroundStyle(.secondary)
                 .frame(width: 20)
                 .contentTransition(.symbolEffect(.replace))
             TextField("Cole um link ou descreva o que procura", text: $model.input)
                 .textFieldStyle(.plain)
-                .font(.field)
+                .type(.field)
                 .focused($focused)
                 .onSubmit { model.submit() }
             if model.isThinking {
@@ -99,16 +119,16 @@ private struct SaveForm: View {
                 HStack(spacing: 8) {
                     Notice("Você já salvou este link como “\(duplicate.name)”.", symbol: "bookmark.fill")
                     Spacer(minLength: 0)
-                    if let url = duplicate.notionURL { Link("Ver", destination: url).font(.small) }
+                    if let url = duplicate.notionURL { Link("Ver", destination: url).type(.small) }
                 }
             }
             VStack(alignment: .leading, spacing: 8) {
                 TextField("Título", text: $model.title, prompt: Text(model.suggestion?.name ?? "Título automático"))
-                    .font(.row.weight(.semibold))
+                    .type(.row, .semibold)
                     .onSubmit { model.save() }
                 TextField("Descrição", text: $model.note,
                           prompt: Text(prompt), axis: .vertical)
-                    .font(.row)
+                    .type(.row)
                     .lineLimit(1...4)
                     .onSubmit { model.save() }
             }
@@ -121,7 +141,7 @@ private struct SaveForm: View {
                         let removed = model.removedTags.contains(tag)
                         Button { model.toggle(tag: tag) } label: {
                             Text(tag)
-                                .font(.small)
+                                .type(.small)
                                 .strikethrough(removed)
                                 .padding(.horizontal, 10).frame(height: 24)
                                 .background(.primary.opacity(0.08), in: .capsule)
@@ -132,7 +152,7 @@ private struct SaveForm: View {
                     }
                 } else {
                     ProgressView().controlSize(.small)
-                    Text("Lendo a página").font(.small).foregroundStyle(.secondary)
+                    Text("Lendo a página").type(.small).foregroundStyle(.secondary)
                 }
                 Spacer()
                 PillButton(title: model.saving == .saving ? "Salvando…" : "Salvar") { model.save() }
@@ -155,20 +175,20 @@ private struct SavedView: View {
 
     var body: some View {
         HStack(alignment: .top, spacing: 12) {
-            Image(systemName: "checkmark.circle.fill").font(.field).foregroundStyle(Color.kodamaBlue).frame(width: 20)
+            Image(systemName: "checkmark.circle.fill").type(.field).foregroundStyle(Color.kodamaBlue).frame(width: 20)
             VStack(alignment: .leading, spacing: 4) {
-                Text("Salvo: \(bookmark.name)").font(.row.weight(.semibold))
+                Text("Salvo: \(bookmark.name)").type(.row, .semibold)
                 if !bookmark.description.isEmpty {
-                    Text(bookmark.description).font(.small).lineLimit(4).fixedSize(horizontal: false, vertical: true)
+                    Text(bookmark.description).type(.small).lineLimit(4).fixedSize(horizontal: false, vertical: true)
                 }
                 if !bookmark.tags.isEmpty {
-                    Text(bookmark.tags.joined(separator: ", ")).font(.small).foregroundStyle(.secondary)
+                    Text(bookmark.tags.joined(separator: ", ")).type(.small).foregroundStyle(.secondary)
                 }
             }
             Spacer(minLength: 8)
             if let url = bookmark.notionURL {
                 Button("Abrir no Notion") { NSWorkspace.shared.open(url); onClose() }
-                    .buttonStyle(.plain).font(.small).foregroundStyle(Color.kodamaBlue)
+                    .buttonStyle(.plain).type(.small).foregroundStyle(Color.kodamaBlue)
             }
         }
         .padding(20)
@@ -187,7 +207,7 @@ private struct RemovalNotice: View {
                 Notice("“\(bookmark.name)” foi para a lixeira do Notion.", symbol: "trash")
                 Spacer(minLength: 0)
                 Button("Desfazer") { model.undoRemoval() }
-                    .buttonStyle(.plain).font(.small).foregroundStyle(Color.kodamaBlue)
+                    .buttonStyle(.plain).type(.small).foregroundStyle(Color.kodamaBlue)
             }
             .padding(.horizontal, 20).padding(.vertical, 16)
         case .failed(let message):
@@ -204,7 +224,7 @@ private struct ResultsView: View {
     var body: some View {
         if model.results.isEmpty {
             Text(model.isThinking ? "Procurando" : "Nada parecido nos seus bookmarks. Tente outras palavras.")
-                .font(.row).foregroundStyle(.secondary)
+                .type(.row).foregroundStyle(.secondary)
                 .frame(maxWidth: .infinity, alignment: .leading)
                 .padding(20)
         } else {
@@ -221,7 +241,7 @@ private struct ResultsView: View {
                 Divider().padding(.horizontal, 20)
                 HStack {
                     Text(model.results.count == 1 ? "1 link" : "\(model.results.count) links")
-                        .font(.small).foregroundStyle(.secondary)
+                        .type(.row).foregroundStyle(.secondary)
                     Spacer()
                     if model.results.count > 1 {
                         PillButton(title: model.results.count > AppModel.openLimit
@@ -229,7 +249,8 @@ private struct ResultsView: View {
                             .keyboardShortcut(.return, modifiers: .command)
                     }
                 }
-                .padding(.horizontal, 20).frame(minHeight: 56)
+                .frame(minHeight: 32)
+                .padding(.horizontal, 20).padding(.top, 12).padding(.bottom, 20)
             }
         }
     }
@@ -246,12 +267,12 @@ private struct ResultRow: View {
             HStack(spacing: 12) {
                 SiteIcon(bookmark: bookmark, icons: model.icons)
                 VStack(alignment: .leading, spacing: 2) {
-                    Text(bookmark.name).font(.row.weight(.semibold)).lineLimit(1)
+                    Text(bookmark.name).type(.row, .semibold).lineLimit(1)
                     Text(bookmark.description.isEmpty ? (bookmark.link.host() ?? "") : bookmark.description)
-                        .font(.small).foregroundStyle(.secondary).lineLimit(1)
+                        .type(.small).foregroundStyle(.secondary).lineLimit(1)
                 }
                 Spacer(minLength: 0)
-                Image(systemName: "arrow.up.right").font(.small).foregroundStyle(.secondary).opacity(hovering ? 1 : 0)
+                Image(systemName: "arrow.up.right").type(.small).foregroundStyle(.secondary).opacity(hovering ? 1 : 0)
             }
             .padding(.horizontal, 12).frame(height: 52)
             .background(.primary.opacity(hovering ? 0.08 : 0), in: .rect(cornerRadius: 20))
@@ -285,7 +306,7 @@ struct SiteIcon: View {
                 Image(nsImage: image).resizable().interpolation(.high).scaledToFit()
                     .frame(width: 20, height: 20).clipShape(.rect(cornerRadius: 4))
             } else {
-                Text(bookmark.name.prefix(1).uppercased()).font(.row.weight(.semibold)).foregroundStyle(.secondary)
+                Text(bookmark.name.prefix(1).uppercased()).type(.row, .semibold).foregroundStyle(.secondary)
             }
         }
         .frame(width: 32, height: 32)
@@ -301,7 +322,7 @@ struct PillButton: View {
 
     var body: some View {
         Button(action: action) {
-            Text(title).font(.row).foregroundStyle(.white)
+            Text(title).type(.row).foregroundStyle(.white)
                 .padding(.horizontal, 16).frame(height: 32)
                 .background(Color.kodamaBlue, in: .capsule)
                 .opacity(isEnabled ? 1 : 0.42)
@@ -323,7 +344,7 @@ struct IconButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: symbol).font(.row).foregroundStyle(.secondary).frame(width: 28, height: 28).contentShape(.rect)
+            Image(systemName: symbol).type(.row).foregroundStyle(.secondary).frame(width: 28, height: 28).contentShape(.rect)
         }
         .buttonStyle(.plain)
         .accessibilityLabel(label)
@@ -339,7 +360,7 @@ struct Notice: View {
         self.symbol = symbol
     }
     var body: some View {
-        Label(message, systemImage: symbol).font(.small).foregroundStyle(.secondary)
+        Label(message, systemImage: symbol).type(.small).foregroundStyle(.secondary)
             .fixedSize(horizontal: false, vertical: true)
     }
 }

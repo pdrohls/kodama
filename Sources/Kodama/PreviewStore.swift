@@ -182,12 +182,12 @@ struct PreviewView: View {
                 case .loading:
                     ProgressView().controlSize(.small)
                 case .unavailable:
-                    Text("Não deu para abrir a prévia deste site").font(.small).foregroundStyle(.secondary)
+                    Text("Não deu para abrir a prévia deste site").type(.small).foregroundStyle(.secondary)
                 }
             }
             .frame(width: 360, height: 225)
             .clipShape(.rect(cornerRadius: 20))
-            Text(Link.domain(bookmark.link)).font(.small).foregroundStyle(.secondary).lineLimit(1).padding(.horizontal, 12)
+            Text(Link.domain(bookmark.link)).type(.small).foregroundStyle(.secondary).lineLimit(1).padding(.horizontal, 12)
         }
         .padding(8)
         .frame(width: Self.size.width, height: Self.size.height, alignment: .top)
