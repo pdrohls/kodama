@@ -2,9 +2,9 @@
 
 # Kodama
 
-App da barra de menus do Mac que salva links no seu Notion e encontra os que você já salvou. A IA roda no próprio Mac: sem assinatura, sem API paga.
+App da barra de menus do Mac que salva links no seu Notion, guarda imagens de referência em um canvas e encontra tudo depois. A IA roda no próprio Mac: sem assinatura, sem API paga.
 
-> *A macOS menu bar app that saves links to your own Notion database and finds them again in plain language, using a local AI model. The interface is in Brazilian Portuguese.*
+> *A macOS menu bar app that saves links to your own Notion database and reference images to an infinite canvas, and finds them again in plain language, using a local AI model. The interface is in Brazilian Portuguese.*
 
 ## O que ele faz
 
@@ -15,6 +15,27 @@ App da barra de menus do Mac que salva links no seu Notion e encontra os que voc
 - **Exclui:** clique com o botão direito em um resultado. O link vai para a lixeira do Notion, e dá para desfazer.
 
 <img src="docs/salvar.png" alt="Tela de salvar, com título, descrição e tags preenchidos" width="420">
+
+## Imagens e canvas
+
+No painel, o botão ao lado do campo alterna entre links e imagens (⌘1 e ⌘2). Os dois nunca se misturam.
+
+- **Salvar:** arraste para o ícone do Kodama, cole com ⌘V ou cole o link de uma imagem, de uma página ou de um post do X. As fotos de um post entram como um conjunto.
+- **Organizar sozinho:** a IA escreve título e descrição e escolhe tags como `Móveis/Cadeiras`. As cores são lidas direto da imagem.
+- **Procurar:** por objeto, tema ou cor, como "cadeira" ou "azul".
+- **Abrir o canvas:** ele abre no navegador e agrupa por temas, cores ou conjuntos. Clique em uma imagem para ver as parecidas em volta, editar as tags, favoritar ou baixar.
+
+O canvas só funciona no Mac em que o Kodama está aberto. As imagens ficam em `~/Pictures/Kodama`: os arquivos em `imagens` e as informações em `dados`. Imagens com mais de 2,5 MB são reduzidas para até 4.000 px. As excluídas ficam 30 dias na lixeira antes de sumir.
+
+### Levar as imagens para outro Mac
+
+O Kodama pode manter uma cópia em um bucket privado do [Cloudflare R2](https://developers.cloudflare.com/r2/), que tem 10 GB grátis por conta. Ele para de enviar quando o bucket chega a 8 GB, mas não enxerga os seus outros buckets, que dividem os mesmos 10 GB.
+
+1. No painel da Cloudflare, abra o R2 e crie um bucket, por exemplo `kodama-imagens`. Não ative o acesso público.
+2. Em **Manage API tokens**, crie um token com a permissão **Object Read & Write** só para esse bucket.
+3. No Kodama, abra os ajustes, clique em **Conectar R2** e cole o endereço S3 e as duas chaves.
+
+No outro Mac, instale o Kodama e repita o passo 3. As imagens descem sozinhas.
 
 ## Instalar
 
@@ -60,8 +81,9 @@ O Kodama encontra o modelo sozinho e abre o Ollama quando precisa. Em Macs com m
 
 ## Privacidade
 
-- A chave do Notion fica nas Chaves do macOS. Ela não é gravada em arquivo nem faz parte deste código.
-- O app fala com o Notion, com os sites que você salva e com o modelo no seu Mac. Não há servidor do Kodama nem coleta de dados.
+- As chaves do Notion e do R2 ficam nas Chaves do macOS. Elas não são gravadas em arquivo nem fazem parte deste código.
+- O app fala com o Notion, com o seu R2, se você conectar, com os sites que você salva e com o modelo no seu Mac.
+- O canvas só atende este Mac, e só quem o abriu pelo Kodama. Não há servidor do Kodama nem coleta de dados.
 - O Mac guarda uma cópia da lista de links em `~/Library/Application Support/Kodama` e dos prints em `~/Library/Caches/Kodama`.
 
 ## Desenvolvimento
@@ -72,9 +94,7 @@ KODAMA_REDE=1 swift test    # inclui páginas reais
 KODAMA_IA=1 swift test      # inclui o modelo instalado no Mac
 ```
 
-`Sources/KodamaCore` tem a lógica: leitura de páginas, Notion, IA e busca. `Sources/Kodama` tem a interface em SwiftUI.
-
-A ideia para o futuro é salvar imagens também e navegar por elas em um canvas.
+`Sources/KodamaCore` tem a lógica: leitura de páginas, Notion, IA, busca, imagens e R2. `Sources/Kodama` tem a interface em SwiftUI, e `Resources/Canvas`, a página do canvas.
 
 ## Licença
 

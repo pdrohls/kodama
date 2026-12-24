@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<meta name="color-scheme" content="dark light">
+<title>Kodama</title>
+<link rel="icon" href="/logo.svg">
+<link rel="stylesheet" href="/canvas.css">
+</head>
+<body>
+<canvas id="palco" aria-label="Canvas de imagens. Arraste para navegar, use pinça ou os botões para o zoom."></canvas>
+
+<header>
+  <button id="inicio" class="vidro redondo" aria-label="Ver tudo" title="Ver tudo"><img src="/logo.svg" alt="" width="22" height="22"></button>
+  <nav id="temas" aria-label="Temas"></nav>
+  <button id="favoritas" class="vidro pilula" aria-pressed="false">Favoritas</button>
+</header>
+
+<div id="modos" class="vidro grupo" role="radiogroup" aria-label="Agrupar por">
+  <button role="radio" data-modo="tema">Temas</button>
+  <button role="radio" data-modo="cor">Cores</button>
+  <button role="radio" data-modo="conjunto">Conjuntos</button>
+  <button role="radio" data-modo="tudo">Tudo</button>
+</div>
+
+<form id="barra" class="vidro" autocomplete="off">
+  <button type="button" id="subir" aria-label="Escolher imagens" title="Escolher imagens">
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 3v12M3 9h12"/></svg>
+  </button>
+  <input id="campo" type="text" placeholder="Busque uma imagem ou cole um link" aria-label="Buscar imagem ou colar link" spellcheck="false">
+  <button type="button" id="limpar" aria-label="Limpar" hidden>
+    <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 5l8 8M13 5l-8 8"/></svg>
+  </button>
+  <input id="arquivos" type="file" accept="image/*" multiple hidden>
+</form>
+
+<div id="zoom" class="vidro grupo">
+  <button id="menos" aria-label="Diminuir zoom"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M4 9h10"/></svg></button>
+  <button id="nivel" title="Enquadrar tudo">100%</button>
+  <button id="mais" aria-label="Aumentar zoom"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M9 4v10M4 9h10"/></svg></button>
+</div>
+
+<aside id="ficha" class="vidro" aria-label="Detalhes da imagem" hidden>
+  <button id="fechar" class="canto" aria-label="Fechar detalhes"><svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true"><path d="M5 5l8 8M13 5l-8 8"/></svg></button>
+  <p id="lendo" class="fraco pequeno">A IA está descrevendo esta imagem.</p>
+  <input id="titulo" class="titulo" type="text" aria-label="Título" placeholder="Sem título">
+  <textarea id="descricao" aria-label="Descrição" placeholder="Sem descrição" rows="1"></textarea>
+  <section>
+    <h2>Tags</h2>
+    <div id="tags" class="fichas"></div>
+    <input id="nova" type="text" list="sugestoes" aria-label="Adicionar tag" placeholder="Adicionar tag, como Móveis/Cadeiras">
+    <datalist id="sugestoes"></datalist>
+  </section>
+  <section>
+    <h2>Cores</h2>
+    <div id="cores" class="fichas"></div>
+  </section>
+  <section>
+    <h2>Anotação</h2>
+    <textarea id="nota" aria-label="Anotação" placeholder="O que você quer lembrar" rows="1"></textarea>
+  </section>
+  <p id="origem" class="fraco pequeno"></p>
+  <div class="acoes">
+    <a id="baixar" class="principal" download>Baixar</a>
+    <button id="ampliar">Ampliar</button>
+    <button id="favoritar" aria-pressed="false">Favoritar</button>
+    <button id="reler">Descrever de novo</button>
+    <button id="excluir" class="perigo">Excluir</button>
+  </div>
+</aside>
+
+<div id="vazio" hidden>
+  <h1></h1>
+  <p></p>
+</div>
+<div id="solte" hidden><p>Solte para salvar</p></div>
+<div id="aviso" class="vidro" role="status" hidden></div>
+<dialog id="grande"><img alt=""></dialog>
+<script src="/canvas.js"></script>
+</body>
+</html>

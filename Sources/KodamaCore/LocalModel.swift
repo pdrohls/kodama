@@ -39,22 +39,26 @@ public enum LocalModel: Sendable, Equatable {
         return preferred.lazy.compactMap { family in usable.first { $0.hasPrefix(family) } }.first ?? usable.first
     }
 
-    func answer(_ prompt: String, instructions: String, fields: [Field], temperature: Double) async throws -> [String: [String]] {
+    func answer(_ prompt: String, image: Data? = nil, instructions: String, fields: [Field], temperature: Double) async throws -> [String: [String]] {
         switch self {
-        case .ollama(let name): try await askOllama(name, prompt, instructions, fields, temperature)
-        case .apple: try await askApple(prompt, instructions, fields, temperature)
+        case .ollama(let name): try await askOllama(name, prompt, image, instructions, fields, temperature)
+        case .apple:
+            // O modelo da Apple não lê imagens por aqui.
+            if image != nil { throw Failure.badAnswer } else { try await askApple(prompt, instructions, fields, temperature) }
         }
     }
 
-    private func askOllama(_ model: String, _ prompt: String, _ instructions: String, _ fields: [Field], _ temperature: Double) async throws -> [String: [String]] {
+    private func askOllama(_ model: String, _ prompt: String, _ image: Data?, _ instructions: String, _ fields: [Field], _ temperature: Double) async throws -> [String: [String]] {
         var request = URLRequest(url: Self.server.appending(path: "chat"), timeoutInterval: 90)
         request.httpMethod = "POST"
         request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        var question: [String: Any] = ["role": "user", "content": prompt]
+        if let image { question["images"] = [image.base64EncodedString()] }
         request.httpBody = try JSONSerialization.data(withJSONObject: [
             "model": model, "stream": false, "think": false, "keep_alive": "5m",
-            "options": ["temperature": temperature, "num_ctx": 8192],
+            "options": ["temperature": temperature, "num_ctx": 8192, "num_predict": 700],
             "format": Self.jsonSchema(fields),
-            "messages": [["role": "system", "content": instructions], ["role": "user", "content": prompt]],
+            "messages": [["role": "system", "content": instructions], question],
         ])
         let (data, response) = try await URLSession.shared.data(for: request)
         guard (response as? HTTPURLResponse)?.statusCode == 200,

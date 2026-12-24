@@ -52,18 +52,22 @@ struct PanelView: View {
     }
 
     @ViewBuilder private var content: some View {
-        if !model.isConnected {
+        if !model.isConnected, model.mode == .links {
             ConnectView(model: model)
         } else if model.showsSettings {
             SettingsView(model: model)
         } else {
             VStack(spacing: 0) {
                 InputBar(model: model)
-                if case .failed(let message) = model.connection {
+                if model.mode == .images {
+                    PicturesView(model: model, onClose: onClose)
+                } else if case .failed(let message) = model.connection {
                     Divider().padding(.horizontal, 20)
                     Notice(message).padding(20)
                 }
-                if case .saved(let bookmark) = model.saving {
+                if model.mode == .images {
+                    EmptyView()
+                } else if case .saved(let bookmark) = model.saving {
                     Divider().padding(.horizontal, 20)
                     SavedView(bookmark: bookmark, onClose: onClose)
                 } else if model.link != nil {
@@ -85,12 +89,8 @@ private struct InputBar: View {
 
     var body: some View {
         HStack(spacing: 12) {
-            Image(systemName: model.link == nil ? "magnifyingglass" : "link")
-                .type(.field)
-                .foregroundStyle(.secondary)
-                .frame(width: 20)
-                .contentTransition(.symbolEffect(.replace))
-            TextField("Cole um link ou descreva o que procura", text: $model.input)
+            ModeSwitch(model: model)
+            TextField(model.mode == .links ? "Cole um link ou busque" : "Cole ou busque uma imagem", text: $model.input)
                 .textFieldStyle(.plain)
                 .type(.field)
                 .focused($focused)

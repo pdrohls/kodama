@@ -5,7 +5,15 @@ import SwiftUI
 
 /// Só em desenvolvimento: `Kodama --fotos <pasta>` desenha cada tela com dados de exemplo, sem tocar no Notion.
 enum Demo {
-    static var isActive: Bool { CommandLine.arguments.contains("--fotos") || CommandLine.arguments.contains("--previas") }
+    static var isActive: Bool { ["--fotos", "--previas", "--canvas"].contains { CommandLine.arguments.contains($0) } }
+
+    /// Biblioteca de imagens de mentira, para nunca tocar na de verdade.
+    static let pictures: URL = {
+        if let index = CommandLine.arguments.firstIndex(of: "--biblioteca"), CommandLine.arguments.count > index + 1 {
+            return URL(filePath: CommandLine.arguments[index + 1])
+        }
+        return FileManager.default.temporaryDirectory.appending(path: "kodama-demo-\(ProcessInfo.processInfo.processIdentifier)")
+    }()
 
     static func apply(to model: AppModel) -> Bool {
         if let index = CommandLine.arguments.firstIndex(of: "--previas"), CommandLine.arguments.count > index + 1 {
@@ -26,6 +34,18 @@ enum Demo {
                 await (NSApp.delegate as? AppDelegate)?.demoHover(
                     Bookmark(id: "x", name: "Lucide", description: "", tags: [], link: URL(string: "https://lucide.dev")!))
                 NSApp.terminate(nil)
+            }
+            return true
+        }
+        if let index = CommandLine.arguments.firstIndex(of: "--canvas"), CommandLine.arguments.count > index + 1 {
+            // Salva as imagens da pasta na biblioteca de mentira e deixa o canvas no ar.
+            let folder = URL(filePath: CommandLine.arguments[index + 1])
+            model.pictures.start(usesCloud: false)
+            Task {
+                let files = ((try? FileManager.default.contentsOfDirectory(at: folder, includingPropertiesForKeys: nil)) ?? []).sorted { $0.path < $1.path }
+                for file in files { if let data = try? Data(contentsOf: file) { _ = try? await model.pictures.library.add(data) } }
+                print("CANVAS \((try? await model.pictures.canvasAddress())?.absoluteString ?? "falhou")")
+                fflush(stdout)
             }
             return true
         }
@@ -60,6 +80,24 @@ enum Demo {
             model.clear()
             model.showsSettings = true
             shoot(model, "8-ajustes", folder)
+            model.pictures.showsCloudForm = true
+            shoot(model, "11-nuvem", folder)
+            model.showsSettings = false
+            model.mode = .images
+            shoot(model, "12-imagens-vazio", folder)
+            model.pictures.start(usesCloud: false)
+            try? await Task.sleep(for: .seconds(2))
+            if !model.pictures.pictures.isEmpty {
+                for picture in model.pictures.pictures { await model.pictures.loadThumbnail(picture) }
+                model.pictures.showDemo(.saved(Array(model.pictures.pictures.prefix(3))))
+                shoot(model, "13-imagens", folder)
+                model.pictures.showDemo(.idle)
+                model.input = "azul"
+                try? await Task.sleep(for: .seconds(1))
+                shoot(model, "14-busca-imagem", folder)
+            }
+            model.input = "https://x.com/alguem/status/123456"
+            shoot(model, "15-link-imagem", folder)
             NSApp.terminate(nil)
         }
         return true

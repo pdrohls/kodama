@@ -10,6 +10,7 @@ APP=build/Kodama.app
 rm -rf "$APP" build/icone.iconset
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" build/icone.iconset
 cp "$BIN" "$APP/Contents/MacOS/Kodama"
+cp -R Resources/Canvas "$APP/Contents/Resources/Canvas"
 
 swiftc -parse-as-library scripts/icone.swift Sources/Kodama/KodamaIcon.swift -o build/icone
 build/icone build/icone.iconset

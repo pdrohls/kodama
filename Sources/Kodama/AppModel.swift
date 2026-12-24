@@ -10,6 +10,26 @@ final class AppModel {
     enum Removal: Equatable { case idle, removed(Bookmark), failed(String) }
     enum Saving: Equatable { case idle, saving, saved(Bookmark), failed(String) }
 
+    enum Mode: String { case links, images }
+
+    /// O campo serve para links ou para imagens; fica no último que a pessoa usou.
+    var mode = Mode(rawValue: UserDefaults.standard.string(forKey: "modo") ?? "") ?? .links {
+        didSet {
+            guard mode != oldValue else { return }
+            #if DEBUG
+            if !Demo.isActive { UserDefaults.standard.set(mode.rawValue, forKey: "modo") }
+            #else
+            UserDefaults.standard.set(mode.rawValue, forKey: "modo")
+            #endif
+            hovered = nil
+            focusRequest += 1
+            inputChanged()
+        }
+    }
+    let pictures: PictureModel
+    /// Link colado no modo de imagens.
+    var pictureLink: URL? { mode == .images ? Link.parse(input) : nil }
+
     // Campo principal: link salva, texto procura.
     var input = "" { didSet { if input != oldValue { inputChanged() } } }
     private(set) var link: URL?
@@ -56,9 +76,20 @@ final class AppModel {
     /// Excluídos nesta sessão: uma leitura do Notion que já estava em andamento não pode trazê-los de volta.
     private var removedIDs: Set<String> = []
 
-    var isConnected: Bool { token != nil }
+    /// true enquanto as Chaves do macOS não respondem, para não pedir a conexão de novo à toa.
+    private var isReadingToken = false
+    var onNeedsConnection: (() -> Void)?
+    var isConnected: Bool { token != nil || isReadingToken }
     var visibleTags: [String] { (suggestion?.tags ?? []).filter { !removedTags.contains($0) } }
     static let openLimit = 5
+
+    init() {
+        #if DEBUG
+        pictures = Demo.isActive ? PictureModel(folder: Demo.pictures, port: 47331) : PictureModel()
+        #else
+        pictures = PictureModel()
+        #endif
+    }
 
     // MARK: Início
 
@@ -72,12 +103,18 @@ final class AppModel {
         #if DEBUG
         if Demo.apply(to: self) { return }
         #endif
-        token = TokenStore.load()
+        pictures.start()
         if let cache = LibraryCache.load() {
             library = cache.bookmarks
             source = cache.source
         }
-        if token != nil { connection = .ready; refresh() }
+        isReadingToken = true
+        Task {
+            let saved = await TokenStore.load()
+            isReadingToken = false
+            if token == nil { token = saved }
+            if token != nil { connection = .ready; refresh() } else { onNeedsConnection?() }
+        }
     }
 
     func panelOpened() {
@@ -86,6 +123,7 @@ final class AppModel {
         opensAtLogin = SMAppService.mainApp.status == .enabled
         if case .saved = saving { clear() }
         removal = .idle
+        pictures.panelOpened()
         if Date.now.timeIntervalSince(refreshedAt) > 300 { refresh() }
     }
 
@@ -117,7 +155,8 @@ final class AppModel {
         searchTask?.cancel()
         isThinking = false
         removal = .idle
-        let newLink = Link.parse(input)
+        pictures.search(mode == .images ? input : "")
+        let newLink = mode == .links ? Link.parse(input) : nil
         if newLink == nil || newLink != link {
             suggestionTask?.cancel()
             suggestionTask = nil
@@ -134,8 +173,11 @@ final class AppModel {
             results = []
             hasSearched = false
             if newLink != link { read(newLink) }
-        } else {
+        } else if mode == .links {
             search()
+        } else {
+            results = []
+            hasSearched = false
         }
         link = newLink
     }
@@ -160,7 +202,17 @@ final class AppModel {
         }
     }
 
+    func save(_ content: ImageContent) {
+        mode = .images
+        input = ""
+        pictures.save(content)
+    }
+
     func submit() {
+        if mode == .images {
+            if let pictureLink { input = ""; pictures.save(link: pictureLink) }
+            return
+        }
         if link != nil { save() } else { search(immediately: true) }
     }
 

@@ -31,6 +31,9 @@ enum Concepts {
         "game jogo pixel",
         "pdf documento",
         "footer rodape",
+        "azul azuis blue", "verde green", "vermelho red", "amarelo yellow", "laranja orange", "roxo purple", "rosa pink",
+        "preto black", "branco white", "cinza gray grey", "marrom marrons brown", "bege beige",
+        "poster cartaz", "cadeira poltrona chair", "embalagem packaging",
         "landing lp",
     ].map { Set($0.split(separator: " ").map(String.init)) }
 

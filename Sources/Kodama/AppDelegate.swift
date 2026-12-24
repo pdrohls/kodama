@@ -27,7 +27,27 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         let root = PanelView(model: model, onResize: { [weak self] in self?.resize(to: $0) }, onClose: { [weak self] in self?.close() })
         let host = NSHostingView(rootView: root)
         host.sizingOptions = []
-        panel.contentView = host
+        let drop = DropView()
+        drop.onDrop = { [weak self] in self?.model.save($0) }
+        host.autoresizingMask = [.width, .height]
+        host.frame = drop.bounds
+        drop.addSubview(host)
+        panel.contentView = drop
+        panel.onPaste = { [weak self] in
+            guard let self, !model.showsSettings, let content = ImageContent(.general, acceptsLink: false) else { return false }
+            model.save(content)
+            return true
+        }
+
+        // Soltar uma imagem no ícone da barra de menus também salva.
+        if let button = statusItem.button {
+            let target = DropView(frame: button.bounds)
+            target.autoresizingMask = [.width, .height]
+            target.passesClicks = true
+            target.onHover = { [weak button] in button?.highlight($0) }
+            target.onDrop = { [weak self] in self?.model.save($0); self?.open(keepsStatus: true) }
+            button.addSubview(target)
+        }
 
         previewPanel = Panel()
         previewPanel.ignoresMouseEvents = true
@@ -43,8 +63,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
             return
         }
         #endif
+        model.onNeedsConnection = { [weak self] in self?.open() }
         model.start()
-        if !model.isConnected || CommandLine.arguments.contains("--aberto") {
+        if CommandLine.arguments.contains("--aberto") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.open() }
         }
     }
@@ -59,8 +80,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if panel.isVisible { close() } else if Date.now.timeIntervalSince(closedAt) > 0.25 { open() }
     }
 
-    private func open() {
-        model.panelOpened()
+    private func open(keepsStatus: Bool = false) {
+        if !keepsStatus { model.panelOpened() }
         place()
         NSApp.activate()
         panel.makeKeyAndOrderFront(nil)
@@ -176,6 +197,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
 
 final class Panel: NSPanel {
     var onEscape: (() -> Void)?
+    /// Devolve true quando havia uma imagem na área de transferência.
+    var onPaste: (() -> Bool)?
 
     init() {
         super.init(contentRect: NSRect(x: 0, y: 0, width: PanelView.width, height: 60),
@@ -191,6 +214,10 @@ final class Panel: NSPanel {
     }
 
     override var canBecomeKey: Bool { true }
+    override func performKeyEquivalent(with event: NSEvent) -> Bool {
+        if event.modifierFlags.intersection(.deviceIndependentFlagsMask) == .command, event.charactersIgnoringModifiers == "v", onPaste?() == true { return true }
+        return super.performKeyEquivalent(with: event)
+    }
     /// A margem transparente passa por cima da barra de menus; sem isto o macOS empurraria o painel para baixo.
     override func constrainFrameRect(_ frameRect: NSRect, to screen: NSScreen?) -> NSRect { frameRect }
     override func cancelOperation(_ sender: Any?) { onEscape?() }

@@ -22,6 +22,8 @@ struct ConnectView: View {
                 .background(.primary.opacity(0.08), in: .rect(cornerRadius: 11))
                 .onSubmit { model.connect() }
             if case .failed(let message) = model.connection { Notice(message) }
+            Button("Usar só para imagens por enquanto") { model.mode = .images }
+                .buttonStyle(.plain).type(.small).foregroundStyle(.secondary)
             HStack {
                 Link("Abrir conexões do Notion", destination: URL(string: "https://www.notion.so/profile/integrations")!)
                     .type(.row)
@@ -51,8 +53,10 @@ struct SettingsView: View {
                 Spacer()
                 IconButton("xmark.circle.fill", label: "Fechar ajustes") { model.showsSettings = false }
             }
-            row("Notion", "\(model.library.count) links na sua base") {
-                Button("Desconectar") { model.disconnect() }.buttonStyle(.plain).type(.row).foregroundStyle(Color.kodamaBlue)
+            if model.isConnected {
+                row("Notion", "\(model.library.count) links na sua base") {
+                    Button("Desconectar") { model.disconnect() }.buttonStyle(.plain).type(.row).foregroundStyle(Color.kodamaBlue)
+                }
             }
             row("Ícones dos sites", iconText) {
                 if case .running = model.iconUpdate {
@@ -68,6 +72,10 @@ struct SettingsView: View {
                     Button("Guardar as que faltam") { model.savePreviews() }.buttonStyle(.plain).type(.row).foregroundStyle(Color.kodamaBlue)
                 }
             }
+            row("Imagens", "\(model.pictures.pictures.count) guardadas em \(model.pictures.library.folder.path.replacingOccurrences(of: NSHomeDirectory(), with: "~"))") {
+                Button("Mostrar") { NSWorkspace.shared.open(model.pictures.library.folder) }.buttonStyle(.plain).type(.row).foregroundStyle(Color.kodamaBlue)
+            }
+            CloudSettings(model: model.pictures)
             row("IA local", aiText) {
                 if model.localModel == nil {
                     SwiftUI.Link("Como ativar", destination: URL(string: "https://github.com/pdrohls/kodama#ia-local")!).type(.row)
@@ -114,6 +122,22 @@ struct SettingsView: View {
     }
 
     private func row(_ title: String, _ detail: String?, @ViewBuilder trailing: () -> some View) -> some View {
+        SettingsRow(title, detail, trailing: trailing)
+    }
+}
+
+struct SettingsRow<Trailing: View>: View {
+    let title: String
+    let detail: String?
+    let trailing: Trailing
+
+    init(_ title: String, _ detail: String?, @ViewBuilder trailing: () -> Trailing) {
+        self.title = title
+        self.detail = detail
+        self.trailing = trailing()
+    }
+
+    var body: some View {
         HStack(alignment: .center, spacing: 16) {
             VStack(alignment: .leading, spacing: 2) {
                 Text(title).type(.row, .semibold)
@@ -122,7 +146,7 @@ struct SettingsView: View {
                 }
             }
             Spacer(minLength: 0)
-            trailing()
+            trailing
         }
     }
 }
