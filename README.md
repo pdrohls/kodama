@@ -68,6 +68,7 @@ O Kodama encontra o modelo sozinho e abre o Ollama quando precisa. Em Macs com m
 ```bash
 swift test                  # testes rápidos
 KODAMA_REDE=1 swift test    # inclui páginas reais
+KODAMA_IA=1 swift test      # inclui o modelo instalado no Mac
 ```
 
 `Sources/KodamaCore` tem a lógica: leitura de páginas, Notion, IA e busca. `Sources/Kodama` tem a interface em SwiftUI.

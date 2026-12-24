@@ -49,7 +49,7 @@ enum Demo {
             shoot(model, "4-nada", folder)
             model.input = "https://lucide.dev"
             shoot(model, "5-lendo", folder)
-            for _ in 0..<60 where model.suggestion == nil { try? await Task.sleep(for: .milliseconds(250)) }
+            for _ in 0..<120 where model.suggestion == nil { try? await Task.sleep(for: .milliseconds(250)) }
             shoot(model, "6-salvar", folder)
             model.showDemoSaved(library[0])
             shoot(model, "7-salvo", folder)

@@ -136,3 +136,10 @@ func `nome curto`(address: String, title: String, site: String, expected: String
     #expect(Assistant.join("Ilustrações em domínio público", "Free art.") == "Ilustrações em domínio público. Free art.")
     #expect(Assistant.join("", "Free art.") == "Free art.")
 }
+
+@Test func `percebe quando a anotacao ficou de fora`() {
+    let note = "ilustrações em domínio público"
+    #expect(Assistant.covers("Coleção de ilustração em SVG, de domínio público.", note))
+    #expect(!Assistant.covers("Coleção de ilustrações SVG em código aberto.", note))
+    #expect(Assistant.covers("Qualquer texto.", ""))
+}

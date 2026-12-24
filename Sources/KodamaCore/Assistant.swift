@@ -25,8 +25,21 @@ public struct Assistant: Sendable {
             icon: page.icon)
     }
 
+    /// Se todas as palavras importantes da anotação aparecem no texto, aceitando variações como plural.
+    static func covers(_ text: String, _ note: String) -> Bool {
+        func words(_ string: String) -> [Substring] {
+            string.folding(options: [.diacriticInsensitive, .caseInsensitive], locale: Locale(identifier: "pt_BR"))
+                .split { !$0.isLetter && !$0.isNumber }
+        }
+        let present = words(text)
+        return words(note).filter { $0.count > 3 || $0.contains(where: \.isNumber) }.allSatisfy { word in
+            present.contains { $0.hasPrefix(word.prefix(max(4, word.count - 3))) }
+        }
+    }
+
     static func join(_ note: String, _ description: String) -> String {
         guard !note.isEmpty else { return description }
+        let note = note.prefix(1).uppercased() + note.dropFirst()
         guard !description.isEmpty else { return note }
         return note + (note.last.map { ".!?…".contains($0) } == true ? " " : ". ") + description
     }
@@ -34,7 +47,8 @@ public struct Assistant: Sendable {
     private func generate(with model: LocalModel, for page: PageInfo, note: String, tags: [String], library: [Bookmark]) async throws -> Suggestion {
         var fields: [LocalModel.Field] = [
             .init(name: "nome", description: "Nome curto do site ou do conteúdo, sem slogan", kind: .text),
-            .init(name: "descricao", description: "Uma ou duas frases em português do Brasil: o que é e para que serve", kind: .text),
+            .init(name: "descricao", description: "Uma ou duas frases em português do Brasil: o que é e para que serve"
+                + (note.isEmpty ? "" : ". Precisa conter a informação da anotação: \(note)"), kind: .text),
         ]
         if !tags.isEmpty {
             fields.append(.init(name: "tags", description: "De 1 a 3 categorias que melhor descrevem o link", kind: .choices(tags, min: 1, max: 3)))
@@ -71,7 +85,9 @@ public struct Assistant: Sendable {
         let description = answer["descricao"]?.first ?? ""
         return Suggestion(
             name: name.isEmpty ? page.shortName : name,
-            description: description.isEmpty ? Self.join(note, page.description) : description,
+            description: description.isEmpty ? Self.join(note, page.description)
+                // O modelo às vezes ignora a anotação; nesse caso ela vai na frente, como a pessoa escreveu.
+                : Self.covers(description, note) ? description : Self.join(note, description),
             tags: answer["tags"] ?? [], icon: page.icon)
     }
 
