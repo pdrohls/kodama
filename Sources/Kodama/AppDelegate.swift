@@ -65,7 +65,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         #endif
         model.onNeedsConnection = { [weak self] in self?.open() }
         model.start()
-        if CommandLine.arguments.contains("--aberto") {
+        // Abre direto na conexão com o R2: --conectar-r2 <endereço S3 ou ID da conta>
+        if let index = CommandLine.arguments.firstIndex(of: "--conectar-r2") {
+            model.pictures.cloudAddress = CommandLine.arguments.dropFirst(index + 1).first ?? ""
+            model.pictures.showsCloudForm = true
+            model.mode = .images
+            model.showsSettings = true
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.open() }
+        } else if CommandLine.arguments.contains("--aberto") {
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { self.open() }
         }
     }
@@ -156,7 +163,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate {
         if model.input.isEmpty { close() } else { model.clear() }
     }
 
-    func windowDidResignKey(_ notification: Notification) { close() }
+    func windowDidResignKey(_ notification: Notification) {
+        // Ao conectar o R2, a pessoa vai e volta do navegador para copiar as chaves.
+        if model.showsSettings, model.pictures.showsCloudForm { return }
+        close()
+    }
 
     private func resize(to size: CGSize) {
         guard size.width > 0, size.height > 0 else { return }

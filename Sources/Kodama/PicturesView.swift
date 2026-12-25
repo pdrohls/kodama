@@ -1,3 +1,4 @@
+import AppKit
 import KodamaCore
 import SwiftUI
 
@@ -169,7 +170,6 @@ private struct PictureCell: View {
 /// Ajustes da cópia das imagens no Cloudflare R2.
 struct CloudSettings: View {
     @Bindable var model: PictureModel
-    @State private var account = ""
     @State private var bucket = "kodama-imagens"
     @State private var key = ""
     @State private var secret = ""
@@ -187,16 +187,16 @@ struct CloudSettings: View {
             }
             if model.showsCloudForm, !model.hasCloud {
                 VStack(spacing: 8) {
-                    field { TextField("Endereço", text: $account, prompt: Text("Endereço S3 ou ID da conta")) }
+                    field(paste: $model.cloudAddress) { TextField("Endereço", text: $model.cloudAddress, prompt: Text("Endereço S3 ou ID da conta")) }
                     field { TextField("Bucket", text: $bucket, prompt: Text("Nome do bucket")) }
-                    field { SecureField("ID da chave", text: $key, prompt: Text("ID da chave de acesso")) }
-                    field { SecureField("Chave secreta", text: $secret, prompt: Text("Chave de acesso secreta")) }
+                    field(paste: $key) { SecureField("Access Key ID", text: $key, prompt: Text("Access Key ID")) }
+                    field(paste: $secret) { SecureField("Secret Access Key", text: $secret, prompt: Text("Secret Access Key")) }
                 }
                 HStack {
                     SwiftUI.Link("Criar chaves na Cloudflare", destination: URL(string: "https://dash.cloudflare.com/?to=/:account/r2/api-tokens")!).type(.row)
                     Spacer()
-                    PillButton(title: "Conectar") { model.connectCloud(account: account, bucket: bucket, key: key, secret: secret) }
-                        .disabled(account.isEmpty || bucket.isEmpty || key.isEmpty || secret.isEmpty || model.cloud == .checking)
+                    PillButton(title: "Conectar") { model.connectCloud(account: model.cloudAddress, bucket: bucket, key: key, secret: secret) }
+                        .disabled(model.cloudAddress.isEmpty || bucket.isEmpty || key.isEmpty || secret.isEmpty || model.cloud == .checking)
                 }
             }
         }
@@ -213,8 +213,13 @@ struct CloudSettings: View {
         }
     }
 
-    private func field(@ViewBuilder _ content: () -> some View) -> some View {
-        content().textFieldStyle(.plain).type(.row)
+    private func field(paste: Binding<String>? = nil, @ViewBuilder _ content: () -> some View) -> some View {
+        HStack(spacing: 8) {
+            content().textFieldStyle(.plain).type(.row)
+            if let paste, paste.wrappedValue.isEmpty {
+                link("Colar") { paste.wrappedValue = NSPasteboard.general.string(forType: .string)?.trimmingCharacters(in: .whitespacesAndNewlines) ?? "" }
+            }
+        }
             .padding(.horizontal, 12).frame(height: 36)
             .background(.primary.opacity(0.08), in: .rect(cornerRadius: 11))
     }

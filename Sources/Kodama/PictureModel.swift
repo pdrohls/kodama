@@ -18,6 +18,7 @@ final class PictureModel {
     private(set) var status = Status.idle
     private(set) var cloud = Cloud.off
     var showsCloudForm = false
+    var cloudAddress = ""
 
     let library: PictureLibrary
     private let port: UInt16
